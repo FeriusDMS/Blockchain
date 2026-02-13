@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  address   String   @unique
+  kycStatus Boolean  @default(false)
+  kycData   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  nfts         NFT[]
+  transactions Transaction[]
+}
+
+model NFT {
+  id             Int      @id @default(autoincrement())
+  tokenId        Int      @unique
+  brand          String
+  model          String
+  serialNumber   String
+  purchasePrice  String
+  appraisalValue String
+  manufactureYear Int
+  condition      String
+  certificatesURI String?
+  tokenURI       String
+  mintedAt       DateTime
+  owner          User     @relation(fields: [ownerId], references: [id])
+  ownerId        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  listings     Listing[]
+  transactions Transaction[]
+}
+
+model Listing {
+  id        Int      @id @default(autoincrement())
+  nft       NFT      @relation(fields: [nftId], references: [id])
+  nftId     Int
+  seller    String
+  price     String
+  active    Boolean  @default(true)
+  listedAt  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  type        String
+  from        String
+  to          String
+  amount      String?
+  nft         NFT?     @relation(fields: [nftId], references: [id])
+  nftId       Int?
+  txHash      String   @unique
+  blockNumber Int
+  timestamp   DateTime
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  createdAt   DateTime @default(now())
+}
+
+model PriceData {
+  id         Int      @id @default(autoincrement())
+  brand      String
+  model      String
+  price      String
+  source     String
+  confidence Int
+  timestamp  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([brand, model])
+}
+
+model IndexerState {
+  id          Int      @id @default(autoincrement())
+  lastBlock   Int
+  lastSync    DateTime
+  updatedAt   DateTime @updatedAt
+}
