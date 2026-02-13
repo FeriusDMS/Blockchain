@@ -129,20 +129,6 @@ npm run dev
 # Open http://localhost:3000
 ```
 
-#### Build for Production
-
-```bash
-cd frontend
-
-# Build
-npm run build
-
-# Test production build locally
-npm run start
-
-# Open http://localhost:3000
-```
-
 #### Linting & Formatting
 
 ```bash
@@ -174,23 +160,22 @@ vercel --prod
 
 #### Setup Database
 
-```bash
+````bash
 cd backend
 
 # Make sure DATABASE_URL is set in .env
 
 # Create database
-createdb luxewatch
+docker run -d \
+  --name luxewatch-postgres \
+  -e POSTGRES_USER=luxewatch \
+  -e POSTGRES_PASSWORD=luxewatch123 \
+  -e POSTGRES_DB=luxewatch \
+  -p 5432:5432 \
+  postgres:15-alpine
 
 # Run migrations
 npx prisma migrate dev
-
-# Generate Prisma client
-npx prisma generate
-
-# Seed database (optional)
-npx prisma db seed
-```
 
 #### Start Backend Server
 
@@ -199,11 +184,6 @@ cd backend
 
 # Development mode (auto-reload)
 npm run dev
-
-# Production mode
-npm run build
-npm start
-```
 
 #### Start Indexer
 
@@ -665,3 +645,4 @@ main();
 ---
 
 **Happy Coding! 🚀**
+````

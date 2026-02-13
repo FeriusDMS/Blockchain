@@ -3,7 +3,6 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
 import "../interfaces/IKYCRegistry.sol";
 
 /**
@@ -12,9 +11,8 @@ import "../interfaces/IKYCRegistry.sol";
  * @notice Each NFT represents a unique watch with metadata
  */
 contract WatchNFT is ERC721URIStorage, Ownable {
-    using Counters for Counters.Counter;
     
-    Counters.Counter private _tokenIds;
+    uint256 private _tokenIds;
     
     // KYC Registry reference
     IKYCRegistry public kycRegistry;
@@ -94,8 +92,7 @@ contract WatchNFT is ERC721URIStorage, Ownable {
         require(bytes(serialNumber).length > 0, "Serial number required");
         
         // Increment token ID
-        _tokenIds.increment();
-        uint256 newTokenId = _tokenIds.current();
+        uint256 newTokenId = ++_tokenIds;
         
         // Mint NFT
         _safeMint(to, newTokenId);
@@ -221,7 +218,7 @@ contract WatchNFT is ERC721URIStorage, Ownable {
      * @return uint256 Total supply
      */
     function totalSupply() external view returns (uint256) {
-        return _tokenIds.current();
+        return _tokenIds;
     }
     
     /**
@@ -251,8 +248,7 @@ contract WatchNFT is ERC721URIStorage, Ownable {
         );
         
         for (uint256 i = 0; i < recipients.length; i++) {
-            _tokenIds.increment();
-            uint256 newTokenId = _tokenIds.current();
+            uint256 newTokenId = ++_tokenIds;
             
             _safeMint(recipients[i], newTokenId);
             _setTokenURI(newTokenId, tokenURIs[i]);

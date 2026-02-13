@@ -54,7 +54,11 @@ tmp/
 # Database
 *.db
 *.sqlite
-prisma/migrations/
+backend/prisma/migrations/
 
 # Deployment
 deployments/localhost.json
+
+next-env.d.ts
+sepolia.json
+
