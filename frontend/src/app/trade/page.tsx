@@ -10,6 +10,7 @@ import {
 import { parseEther, formatEther } from "viem";
 import { WATCH_TOKEN_ABI, KYC_REGISTRY_ABI } from "@/contracts/abis";
 import { CONTRACTS } from "@/contracts/addresses";
+import { getTxUrl } from "@/utils/blockchain";
 
 export default function TradePage() {
   const { address, isConnected } = useAccount();
@@ -302,7 +303,7 @@ export default function TradePage() {
                 <strong>Transaction submitted:</strong>
                 <br />
                 <a
-                  href={`https://sepolia.etherscan.io/tx/${hash}`}
+                  href={getTxUrl(hash)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-400 hover:text-blue-300 underline break-all"
