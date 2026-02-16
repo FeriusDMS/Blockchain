@@ -11,6 +11,7 @@ const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 11155111);
 export function getBlockExplorerUrl(): string {
   const explorers: Record<number, string> = {
     1: "https://etherscan.io",
+    31337: "http://localhost:8545", // Hardhat localhost
     11155111: "https://sepolia.etherscan.io",
     5: "https://goerli.etherscan.io",
     137: "https://polygonscan.com",

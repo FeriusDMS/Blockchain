@@ -20,6 +20,16 @@ export const WATCH_TOKEN_ABI = [
 
 // ABI pour KYCRegistry
 export const KYC_REGISTRY_ABI = [
+  // Read functions
   "function isWhitelisted(address user) view returns (bool)",
   "function isBlacklisted(address user) view returns (bool)",
+
+  // Write functions (Admin only)
+  "function whitelistUser(address user, string userId, string region) returns (bool)",
+  "function blacklistUser(address user) returns (bool)",
+  "function removeFromWhitelist(address user) returns (bool)",
+
+  // Events
+  "event UserWhitelisted(address indexed user, string userId, string region)",
+  "event UserBlacklisted(address indexed user)",
 ];

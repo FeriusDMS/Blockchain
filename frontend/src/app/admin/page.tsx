@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useAccount } from "wagmi";
+import {
+  useAccount,
+  useWriteContract,
+  useWaitForTransactionReceipt,
+} from "wagmi";
+import { KYC_REGISTRY_ABI } from "@/contracts/abis";
+import { CONTRACTS } from "@/contracts/addresses";
+import { getTxUrl } from "@/utils/blockchain";
 
 interface KYCUser {
   address: string;
@@ -18,6 +25,11 @@ export default function AdminPage() {
   const [newAddress, setNewAddress] = useState("");
   const [newUserId, setNewUserId] = useState("");
   const [newRegion, setNewRegion] = useState("France");
+
+  // Wagmi hooks for contract interaction
+  const { data: hash, writeContract, isPending } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess: isConfirmed } =
+    useWaitForTransactionReceipt({ hash });
 
   // Mock data
   const [users, setUsers] = useState<KYCUser[]>([
@@ -53,19 +65,70 @@ export default function AdminPage() {
   );
 
   const handleWhitelist = () => {
-    if (!newAddress || !newUserId) {
-      alert("Please fill all fields");
+    console.log("🟢 handleWhitelist called");
+    console.log("Connected:", isConnected);
+    console.log("Address:", newAddress);
+    console.log("UserId:", newUserId);
+    console.log("KYC Contract:", CONTRACTS.KYC_REGISTRY);
+
+    if (!isConnected) {
+      alert("❌ Please connect your wallet first");
       return;
     }
-    alert(`Whitelisting ${newAddress} - Feature requires contract interaction`);
-    // TODO: Call KYCRegistry.whitelistUser()
+
+    if (!newAddress || !newUserId) {
+      alert("❌ Please fill all fields (address and user ID)");
+      return;
+    }
+
+    if (!CONTRACTS.KYC_REGISTRY || CONTRACTS.KYC_REGISTRY === "") {
+      alert(
+        "⚠️ KYC Registry contract not deployed!\n\nPlease deploy contracts first.",
+      );
+      return;
+    }
+
+    console.log("🚀 Calling writeContract...");
+    try {
+      writeContract({
+        address: CONTRACTS.KYC_REGISTRY as `0x${string}`,
+        abi: KYC_REGISTRY_ABI,
+        functionName: "whitelistUser",
+        args: [newAddress, newUserId, newRegion],
+      });
+      console.log("✅ writeContract called");
+    } catch (error: any) {
+      console.error("❌ Whitelist error:", error);
+      alert(`❌ Error: ${error.message || "Unknown error"}`);
+    }
   };
 
   const handleBlacklist = (userAddress: string) => {
-    alert(
-      `Blacklisting ${userAddress} - Feature requires contract interaction`,
-    );
-    // TODO: Call KYCRegistry.blacklistUser()
+    if (!isConnected) {
+      alert("❌ Please connect your wallet first");
+      return;
+    }
+
+    if (!CONTRACTS.KYC_REGISTRY || CONTRACTS.KYC_REGISTRY === "") {
+      alert("⚠️ KYC Registry contract not deployed!");
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to blacklist ${userAddress}?`)) {
+      return;
+    }
+
+    try {
+      writeContract({
+        address: CONTRACTS.KYC_REGISTRY as `0x${string}`,
+        abi: KYC_REGISTRY_ABI,
+        functionName: "blacklistUser",
+        args: [userAddress],
+      });
+    } catch (error: any) {
+      console.error("Blacklist error:", error);
+      alert(`❌ Error: ${error.message || "Unknown error"}`);
+    }
   };
 
   const handleUpdatePrice = () => {
@@ -188,12 +251,42 @@ export default function AdminPage() {
                     <div className="flex items-end">
                       <button
                         onClick={handleWhitelist}
-                        className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold transition-colors"
+                        disabled={isPending || isConfirming}
+                        className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white py-3 rounded-lg font-semibold transition-colors"
                       >
-                        Whitelist User
+                        {isPending
+                          ? "⏳ Confirming in wallet..."
+                          : isConfirming
+                            ? "⏳ Processing..."
+                            : "Whitelist User"}
                       </button>
                     </div>
                   </div>
+
+                  {/* Transaction Status */}
+                  {hash && (
+                    <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/30 rounded-xl">
+                      <div className="text-sm text-slate-300">
+                        <strong>
+                          {isConfirming
+                            ? "⏳ Transaction pending..."
+                            : isConfirmed
+                              ? "✅ User whitelisted successfully!"
+                              : "📤 Transaction submitted"}
+                        </strong>
+                        <br />
+                        <a
+                          href={getTxUrl(hash)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-400 hover:text-blue-300 underline break-all"
+                        >
+                          View on Explorer →
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
                     <div className="flex items-start space-x-3">
                       <div className="text-xl">ℹ️</div>

@@ -17,4 +17,4 @@ export const CONTRACTS = {
   UNISWAP_V3_FACTORY: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
 };
 
-export const CHAIN_ID = 11155111; // Sepolia
+export const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 31337);
