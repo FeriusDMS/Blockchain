@@ -1,0 +1,188 @@
+## 1. Ce qui est DÉJÀ fait
+
+| Exigence du sujet | Statut | Détails |
+|---|---|---|
+| **Tokenisation ERC-20** (fungible) | ✅ Fait | `WatchToken.sol` - 1M tokens "WATCH" |
+| **Tokenisation ERC-721** (NFT) | ✅ Fait | `WatchNFT.sol` - NFTs de montres individuelles |
+| **KYC on-chain (whitelist)** | ✅ Fait | `KYCRegistry.sol` - whitelist avec expiration |
+| **Blacklist on-chain** | ✅ Fait | `KYCRegistry.sol` - blacklist override whitelist |
+| **Compliance dans les transfers** | ✅ Fait | `_update()` override dans WatchToken et WatchNFT |
+| **Marketplace NFT** | ✅ Fait | `WatchMarketplace.sol` - listings, offres, frais 2.5% |
+| **Oracle de prix** | ✅ Fait | `WatchOracle.sol` - prix par marque/modèle |
+| **Backend + Indexer** | ✅ Code écrit | Express + Prisma + cron (sync toutes les minutes) |
+| **Frontend** | ✅ Code écrit | Next.js 14 + wagmi + RainbowKit - 5 pages |
+| **Scripts de déploiement** | ✅ Fait | deploy, seed-data, verify, etc. |
+| **Tests** | ✅ Partiels | 2 fichiers : KYCRegistry + WatchToken |
+| **Documentation** | ✅ Fait | README, DESIGN_DECISIONS, PROJECT_SUMMARY |
+
+---
+
+## 2. Ce qu'il RESTE à faire / problèmes identifiés
+
+### Problèmes critiques
+
+1. **Le trading DEX est SIMULÉ** - La page `/trade` fait juste un `transfer()` au lieu de passer par Uniswap V3. Le sujet exige un vrai swap via un DEX avec un pool de liquidité. Le script `setup-liquidity.ts` prépare les approvals mais dit ensuite "MANUAL STEP REQUIRED" = jamais terminé.
+
+2. **Le frontend utilise des données MOCK** - Les pages marketplace, portfolio et admin affichent des données en dur (hardcodées) au lieu de lire la blockchain/l'API. Pas de vraie connexion au backend.
+
+3. **Les ABIs frontend sont INCOMPATIBLES** - Dans `frontend/src/contracts/abis.ts`, le `KYC_REGISTRY_ABI` a des signatures de fonctions différentes des vrais contrats (ex: `whitelistUser` prend 3 args dans l'ABI mais 4 dans le contrat Solidity).
+
+4. **Pas déployé sur Sepolia** - Pas de fichier `deployments/sepolia.json`. Les contrats ne sont pas sur le testnet.
+
+5. **Frontend pas hébergé** - Le sujet dit "Hosting the frontend is mandatory (Vercel)".
+
+6. **Backend pas connecté** - Pas de `.env` configuré, pas de base PostgreSQL, le serveur et l'indexer ne sont jamais vraiment lancés.
+
+### Ce qui manque concrètement
+
+| Tâche | Priorité |
+|---|---|
+| Déployer les contrats sur Sepolia (besoin de SepoliaETH + clé privée + RPC URL) | **Haute** |
+| Créer un vrai pool de liquidité Uniswap V3 (ou au minimum un pool simplifié) | **Haute** |
+| Corriger les ABIs frontend pour matcher les vrais contrats | **Haute** |
+| Connecter le frontend aux vrais contrats (remplacer les données mock) | **Haute** |
+| Configurer le backend (PostgreSQL, `.env`, migrations Prisma) | Moyenne |
+| Lancer l'indexer et vérifier qu'il sync les events | Moyenne |
+| Héberger le frontend sur Vercel | Moyenne |
+| Ajouter des tests pour WatchNFT, WatchMarketplace, WatchOracle | Basse |
+| Mettre le repo sur GitHub (public) | Moyenne |
+
+---
+
+## 3. Comment ça fonctionne (architecture)
+
+```
+┌─────────────────────────────────────────────┐
+│         UTILISATEUR (navigateur)            │
+│  MetaMask connecté au réseau Sepolia        │
+└──────┬───────────────────────┬──────────────┘
+       │                       │
+       ▼                       ▼
+┌──────────────┐     ┌────────────────┐
+│  Frontend    │     │  Backend API   │
+│  (Next.js)   │     │  (Express)     │
+│              │     │                │
+│ - wagmi/viem │     │ - Prisma (DB)  │
+│   lit la     │     │ - Indexer      │
+│   blockchain │     │   (cron 1min)  │
+│   directement│     │   sync events  │
+└──────┬───────┘     └───────┬────────┘
+       │                     │
+       ▼                     ▼
+┌─────────────────────────────────────────────┐
+│     Blockchain Ethereum (Sepolia testnet)    │
+│                                             │
+│  KYCRegistry ──► WatchToken (ERC-20)        │
+│       │                                     │
+│       └──────► WatchNFT (ERC-721)           │
+│                                             │
+│  WatchOracle    WatchMarketplace            │
+│  (prix montres) (achat/vente NFTs)          │
+│                                             │
+│  [Uniswap V3 Pool] ← pas encore créé       │
+└─────────────────────────────────────────────┘
+```
+
+**Flux typique :**
+1. L'admin whitelist une adresse dans `KYCRegistry`
+2. L'utilisateur peut maintenant recevoir/envoyer des tokens WATCH et des NFTs
+3. Chaque `transfer()` de WATCH ou NFT vérifie automatiquement la whitelist on-chain
+4. Les NFTs peuvent être mis en vente sur le `WatchMarketplace`
+5. L'oracle `WatchOracle` fournit les prix des montres pour les valorisations
+6. L'indexer backend écoute les events blockchain et les stocke en base PostgreSQL
+7. Le frontend affiche les données via l'API backend + lecture directe blockchain
+
+---
+
+## 4. Comment tester
+
+### A) Tester les smart contracts (en local, sans Sepolia)
+
+```bash
+# Installer les dépendances (à la racine)
+npm install
+
+# Compiler les contrats Solidity
+npx hardhat compile
+
+# Lancer les tests
+npx hardhat test
+
+# Lancer un nœud local Ethereum (dans un terminal séparé)
+npx hardhat node
+
+# Déployer en local
+npx hardhat run scripts/deploy.ts --network localhost
+
+# Seeder des données de test
+npx hardhat run scripts/seed-data.ts --network localhost
+```
+
+### B) Tester le frontend (en local)
+
+```bash
+cd frontend
+npm install
+# Créer un fichier .env.local avec les adresses des contrats
+npm run dev
+# Ouvrir http://localhost:3000
+```
+
+### C) Pour un test complet sur Sepolia
+
+Tu auras besoin de :
+- Un wallet MetaMask avec du Sepolia ETH (faucets gratuits)
+- Une clé API Infura/Alchemy pour le RPC
+- Créer un `.env` à la racine avec `PRIVATE_KEY`, `SEPOLIA_RPC_URL`, `ETHERSCAN_API_KEY`
+
+---
+
+## 5. Les notions blockchain à comprendre
+
+### **Smart Contract**
+Un programme qui vit sur la blockchain. Une fois déployé, son code ne change plus. Ici on en a 5 (KYCRegistry, WatchToken, WatchNFT, WatchOracle, WatchMarketplace). Chaque contrat a une adresse unique (comme `0xABC...123`).
+
+### **ERC-20 (Token fungible)**
+Un standard pour créer des tokens interchangeables (comme des billets de banque). 100 WATCH = 100 WATCH, peu importe qui les a. Ici `WatchToken` représente des parts d'une collection de montres.
+
+### **ERC-721 (NFT - Token non-fungible)**
+Un standard pour des tokens uniques. Chaque NFT a un `tokenId` unique. Ici chaque `WatchNFT` représente UNE montre spécifique (avec marque, modèle, numéro de série).
+
+### **KYC / Whitelist / Blacklist**
+- **KYC** (Know Your Customer) = vérification d'identité
+- **Whitelist** = liste d'adresses autorisées à utiliser la plateforme
+- **Blacklist** = liste d'adresses bannies (prioritaire sur la whitelist)
+- Tout ça est enforcé **on-chain** : le code Solidity refuse les transfers si l'adresse n'est pas whitelistée
+
+### **DEX (Decentralized Exchange)**
+Un exchange décentralisé comme Uniswap. Pas de carnet d'ordres : les utilisateurs échangent contre un **pool de liquidité** (une réserve de 2 tokens). Le prix est calculé automatiquement par une formule mathématique (x * y = k).
+
+### **Pool de liquidité**
+Un smart contract qui contient une réserve de 2 tokens (ex: WATCH + WETH). Quelqu'un qui veut acheter du WATCH dépose du WETH et reçoit du WATCH. Le ratio change automatiquement.
+
+### **Oracle**
+Un mécanisme pour apporter des données du monde réel sur la blockchain (ici les prix des montres). La blockchain ne peut pas "aller chercher" des infos sur internet, donc un oracle (un programme externe) envoie les données au smart contract.
+
+### **Indexer**
+La blockchain stocke les events (logs) mais ne fournit pas une API pratique. Un indexer est un programme qui écoute les events blockchain et les stocke dans une base de données classique (PostgreSQL), pour que le frontend puisse les afficher rapidement.
+
+### **Testnet Sepolia**
+Une copie d'Ethereum pour tester sans risque. L'ETH y est gratuit (faucets). Ça fonctionne exactement comme le mainnet mais sans valeur réelle.
+
+### **Hardhat**
+Un framework de développement Solidity. Il permet de compiler, tester et déployer tes smart contracts. `npx hardhat node` lance une blockchain locale pour tester.
+
+### **ABI (Application Binary Interface)**
+La "notice d'utilisation" d'un smart contract. Quand un contrat Solidity est compilé, il devient du bytecode illisible. L'ABI est un fichier JSON qui décrit toutes les fonctions du contrat (noms, paramètres, types). Sans l'ABI, le frontend ne sait pas comment appeler les fonctions du contrat. C'est comme un `.h` en C — ça décrit l'interface sans montrer le code interne.
+
+### **wagmi / viem / RainbowKit**
+Les librairies frontend pour interagir avec la blockchain depuis React :
+- **wagmi** = hooks React pour lire/écrire sur la blockchain
+- **viem** = librairie bas niveau pour formatter les données (parseEther, formatEther...)
+- **RainbowKit** = le bouton "Connect Wallet" qui gère MetaMask
+
+---
+
+En résumé : le gros du code est écrit mais c'est une **coquille** - les contrats Solidity sont solides et bien testés, mais le frontend tourne avec des données fictives, le DEX n'est pas branché, rien n'est déployé, et l'indexer/backend n'a jamais tourné. Les priorités sont : (1) corriger les ABIs, (2) déployer sur Sepolia, (3) brancher le vrai DEX, (4) connecter le frontend aux vrais contrats, (5) héberger sur Vercel.
+
+Dis-moi ce que tu veux qu'on attaque en premier !

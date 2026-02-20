@@ -22,7 +22,12 @@ async function main() {
   }
 
   const deployments = JSON.parse(fs.readFileSync(deploymentPath, "utf8"));
-  const [deployer, user1, user2, user3] = await ethers.getSigners();
+  const signers = await ethers.getSigners();
+  const deployer = signers[0];
+  // On Sepolia we only have 1 signer; on localhost we may have more
+  const user1 = signers[1] || deployer;
+  const user2 = signers[2] || deployer;
+  const user3 = signers[3] || deployer;
 
   console.log("📝 Using deployer:", deployer.address);
   console.log(

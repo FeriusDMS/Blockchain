@@ -6,9 +6,10 @@ import {
   useWriteContract,
   useWaitForTransactionReceipt,
 } from "wagmi";
-import { KYC_REGISTRY_ABI } from "@/contracts/abis";
+import { KYC_REGISTRY_ABI, WATCH_ORACLE_ABI } from "@/contracts/abis";
 import { CONTRACTS } from "@/contracts/addresses";
 import { getTxUrl } from "@/utils/blockchain";
+import { parseEther } from "viem";
 
 interface KYCUser {
   address: string;
@@ -94,7 +95,7 @@ export default function AdminPage() {
         address: CONTRACTS.KYC_REGISTRY as `0x${string}`,
         abi: KYC_REGISTRY_ABI,
         functionName: "whitelistUser",
-        args: [newAddress, newUserId, newRegion],
+        args: [newAddress as `0x${string}`, newUserId, BigInt(365 * 24 * 60 * 60), newRegion],
       });
       console.log("✅ writeContract called");
     } catch (error: any) {
@@ -123,7 +124,7 @@ export default function AdminPage() {
         address: CONTRACTS.KYC_REGISTRY as `0x${string}`,
         abi: KYC_REGISTRY_ABI,
         functionName: "blacklistUser",
-        args: [userAddress],
+        args: [userAddress as `0x${string}`, "Blacklisted by admin"],
       });
     } catch (error: any) {
       console.error("Blacklist error:", error);
@@ -136,10 +137,28 @@ export default function AdminPage() {
       alert("Please fill all fields");
       return;
     }
-    alert(
-      `Updating price for ${oracleWatchId} to $${oraclePrice} - Feature requires contract interaction`,
-    );
-    // TODO: Call WatchOracle.updatePrice()
+
+    if (!CONTRACTS.WATCH_ORACLE || CONTRACTS.WATCH_ORACLE === "") {
+      alert("⚠️ WatchOracle contract not deployed!");
+      return;
+    }
+
+    // Parse "Rolex-Submariner-116610LN" into brand and model
+    const parts = oracleWatchId.split("-");
+    const brand = parts[0] || oracleWatchId;
+    const model = parts.slice(1).join(" ") || oracleWatchId;
+
+    try {
+      writeContract({
+        address: CONTRACTS.WATCH_ORACLE as `0x${string}`,
+        abi: WATCH_ORACLE_ABI,
+        functionName: "updatePrice",
+        args: [brand, model, parseEther(oraclePrice), "Admin UI", BigInt(90)],
+      });
+    } catch (error: any) {
+      console.error("Oracle update error:", error);
+      alert(`❌ Error: ${error.message || "Unknown error"}`);
+    }
   };
 
   return (

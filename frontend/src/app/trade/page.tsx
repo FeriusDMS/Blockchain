@@ -26,18 +26,18 @@ export default function TradePage() {
 
   // Vérifier si l'utilisateur est whitelisté
   const { data: isWhitelisted } = useReadContract({
-    address: CONTRACTS.KYC_REGISTRY as `0x${string}`,
+    address: (CONTRACTS.KYC_REGISTRY || undefined) as `0x${string}` | undefined,
     abi: KYC_REGISTRY_ABI,
     functionName: "isWhitelisted",
-    args: [address],
+    args: address ? [address] : undefined,
   });
 
   // Lire la balance WATCH
   const { data: watchBalance } = useReadContract({
-    address: CONTRACTS.WATCH_TOKEN as `0x${string}`,
+    address: (CONTRACTS.WATCH_TOKEN || undefined) as `0x${string}` | undefined,
     abi: WATCH_TOKEN_ABI,
     functionName: "balanceOf",
-    args: [address],
+    args: address ? [address] : undefined,
   });
 
   // Attendre la confirmation de la transaction
@@ -122,7 +122,7 @@ export default function TradePage() {
           address: CONTRACTS.WATCH_TOKEN as `0x${string}`,
           abi: WATCH_TOKEN_ABI,
           functionName: "transfer",
-          args: [address, parseEther(toAmount)],
+          args: [address!, parseEther(toAmount)],
         });
       } else {
         // Swap WATCH -> USDC

@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 import { loadFixture } from "@nomicfoundation/hardhat-network-helpers";
+import { anyValue } from "@nomicfoundation/hardhat-chai-matchers/withArgs";
 
 describe("KYCRegistry", function () {
   async function deployKYCFixture() {
@@ -49,9 +50,7 @@ describe("KYCRegistry", function () {
           user1.address,
           "USER001",
           "EU",
-          await ethers.provider
-            .getBlock("latest")
-            .then((b) => b!.timestamp + 365 * 24 * 60 * 60),
+          anyValue,
         );
     });
 

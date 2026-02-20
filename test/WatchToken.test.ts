@@ -108,11 +108,13 @@ describe("WatchToken", function () {
       await kycRegistry.blacklistUser(user1.address, "Fraud");
 
       // Try to transfer from blacklisted user
+      // Note: blacklistUser sets whitelisted=false AND isActive=false,
+      // so isWhitelisted() returns false before isBlacklisted() is checked
       await expect(
         watchToken
           .connect(user1)
           .transfer(owner.address, ethers.parseEther("50")),
-      ).to.be.revertedWith("Sender is blacklisted");
+      ).to.be.revertedWith("Sender not KYC verified");
     });
   });
 

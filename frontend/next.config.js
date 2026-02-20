@@ -1,11 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Configuration pour GitHub Pages
-  output: "export",
-  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
   images: {
-    unoptimized: true, // Nécessaire pour l'export statique
+    unoptimized: true,
     domains: ["ipfs.io", "gateway.pinata.cloud"],
   },
   env: {
